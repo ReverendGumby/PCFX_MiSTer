@@ -152,7 +152,7 @@ always @(posedge clk) begin
 end
 
 // Bank submodules
-sdram_bank #(CLK_MHZ, 31) ba0
+sdram_bank #(.CLK_MHZ(CLK_MHZ), .DM(31), .KEEP_ACT(1)) ba0
    (
     .clk(clk),
     .init(init),

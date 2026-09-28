@@ -63,7 +63,7 @@ end
 // Force request and completion to be DCK-aligned
 assign req = dck_d & cm_req[prio_sel];
 assign ack = (ack_d | ack_pend) & DCK;
-assign ack_pend = (ack_pend_d | dmc_m_ack) & ~ack_d;
+assign ack_pend = (ack_pend_d & ~ack_d) | dmc_m_ack;
 
 assign prio_act_clr = ack;
 assign prio_act_set = req;

@@ -311,7 +311,7 @@ assign rden = (cas_cnt == 0) & (rd_cnt != 0);
 assign {dqhoe, dqloe} = {2{rden}} & dqmn;
 
 always @* begin
-    assert(~(|{dqhoe, dqloe} & ~nWE)); // likely DQ I/O contention
+    assert(~(|{dqhoe, dqloe} & ({nRAS, nCAS, nWE} == CMD_WRITE))); // likely DQ I/O contention
 end
 
 assign DQ[15:8] = dqhoe ? dout[15:8] : 'Z;

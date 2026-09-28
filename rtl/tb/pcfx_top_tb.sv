@@ -641,11 +641,15 @@ end
 initial begin
     @(running) ;
     
-    //repeat (3) #(1000e3) ;
-    //#(762e3) ;
-    #(689e3) ;
+/* -----\/----- EXCLUDED -----\/-----
+    repeat (12) #(1000e3) ;
+    #(0e3) ;
+ -----/\----- EXCLUDED -----/\----- */
+    repeat (8) #(1000e3) ;
+    #(310e3) ;
+    @(negedge vs) ;
     $dumpvars();
-    #(15e3) ;
+    repeat (4) @(negedge vs) ;
 
 `ifdef SAVE_SRAMS
     if (bk_ena) begin
@@ -668,7 +672,7 @@ initial if (1) begin
     @(running) ;
     // RTZ: Skip the startup splashes and video
     repeat (1) #(1000e3) ;
-    #(500e3) ;
+    #(600e3) ;
 
     $display("Pressing JP1.B1....");
     hmi.jp1.b[1] = '1;
@@ -677,6 +681,14 @@ initial if (1) begin
 
     // RTZ: Skip the bonus credits
     repeat (3) #(1000e3) ;
+
+    $display("Pressing JP1.B1....");
+    hmi.jp1.b[1] = '1;
+    #(20e3) hmi.jp1.b[1] = '0;
+    #(20e3);
+
+    // RTZ: Skip the orb video
+    repeat (5) #(1000e3) ;
 
     $display("Pressing JP1.B1....");
     hmi.jp1.b[1] = '1;
