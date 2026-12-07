@@ -173,9 +173,18 @@ end
 
 assign cgcc = rotate ? cgcol : cgccnt;
 
+// TODO: Merge in upper palette bits from BATD[15:12] for BGF_EXT_BLK_4/16
 always @* begin
     cgpd = cgpdm ? PD_BLACK : '0;
     if (render_dd) begin
+        if (format_clr_16) begin
+            case (cgcc[1:0])
+                2'b00: cgpd[0+:4] = cgrd[12+:4];
+                2'b01: cgpd[0+:4] = cgrd[08+:4];
+                2'b10: cgpd[0+:4] = cgrd[04+:4];
+                2'b11: cgpd[0+:4] = cgrd[00+:4];
+            endcase
+        end
         if (format_clr_256) begin
             cgpd[0+:8] = ~cgcc[0] ? cgrd[8+:8] : cgrd[0+:8];
         end

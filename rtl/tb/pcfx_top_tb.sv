@@ -611,6 +611,8 @@ initial #0 begin
         @(posedge clk_sys) ;
     $display("Booted.");
     release pcfx_top.mach.cpu.inex.ha;
+    // Set regs to match bootrom exit
+    pcfx_top.mach.cpu.sr.psw = 32'h00001000;
 
 /* -----\/----- EXCLUDED -----\/-----
     // RTZ: Skip the startup splash screens: replace "JAL 000141CE" with NOPs
@@ -639,12 +641,11 @@ initial #0 begin
 end
 
 initial begin
-    @(running) ;
+    //@(running) ;
     
-    repeat (3) #(1000e3) ;
-    #(762e3) ;
+    repeat (10) #(1000e3) ;
     $dumpvars();
-    #(15e3) ;
+    #(60e3) ;
 
 `ifdef SAVE_SRAMS
     if (bk_ena) begin
@@ -663,7 +664,18 @@ initial begin
     $finish;
 end
 
-initial if (1) begin
+initial if (0) begin
+    @(running) ;
+    // Main menu: Load the CD
+    #(500e3) ;
+
+    $display("Pressing JP1.B1....");
+    hmi.jp1.b[1] = '1;
+    #(20e3) hmi.jp1.b[1] = '0;
+    #(20e3);
+end
+
+initial if (0) begin
     @(running) ;
     // RTZ: Skip the startup splashes and video
     repeat (1) #(1000e3) ;

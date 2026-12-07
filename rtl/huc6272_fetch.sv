@@ -163,8 +163,12 @@ logic [17:0] size_off;
     end
     mpe_cgaddr = '0;
     case (mpe_bgp.format)
+        BGF_INT_DOT_4:   mpe_cgaddr[14:0] = size_off[17:3];
+        BGF_INT_DOT_16:  mpe_cgaddr[15:0] = {size_off[17:3], cgoff[0]};
         BGF_INT_DOT_256: mpe_cgaddr[16:0] = {size_off[17:3], cgoff[1:0]};
         BGF_INT_DOT_16M: mpe_cgaddr[16:0] = {size_off[16:3], cgoff[2:0]};
+        BGF_EXT_BLK_4:   mpe_cgaddr[14:0] = {BATD[11:0], row[2:0]};
+        BGF_EXT_BLK_16:  mpe_cgaddr[15:0] = {BATD[11:0], row[2:0], cgoff[0]};
         BGF_EXT_BLK_256: mpe_cgaddr[16:0] = {BATD[11:0], row[2:0], cgoff[1:0]};
         default: ;
     endcase
