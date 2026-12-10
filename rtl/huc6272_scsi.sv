@@ -71,11 +71,12 @@ always @(posedge CLK) if (CE) begin
     end
 end
 
-// REQn assertion or REG.5L write or REG.7L write sets REG.5H[6] .
+// REQn assertion, or REG.5L write or REG.7L write while REQn is asserted, sets REG.5H[6].
 // RX buffer readout or TX buffer write triggers ACKn pulse and clears REG.5H[6].
 
 assign dma_req_set = rf_scsi.dma_mode & phase_match &
-                     (req_posedge_d | rf_scsi.start_dma_rx | rf_scsi.start_dma_tx);
+                     (req_posedge_d | 
+                      ~reqn_d & (rf_scsi.start_dma_rx | rf_scsi.start_dma_tx));
 assign dma_req_clr = rf_scsi.dma_mode &
                      (dma_rxbuf_rd | rf_scsi.rxbuf_rd | rf_scsi.txbuf_wr);
 
@@ -104,13 +105,14 @@ always @(posedge CLK) begin
             dma_rxbuf_rd <= '0;
             dma_next_word <= '0;
 
+            if (rf_scsi.start_dma_rx | rf_scsi.start_dma_tx)
+                $display("huc6272_scsi: rf_scsi.dma_kba=%x, .dma_ka=%x, .dma_byte_cnt=%x, .dma_int_en=%x", 
+                         rf_scsi.dma_kba, rf_scsi.dma_ka, rf_scsi.dma_byte_cnt, rf_scsi.dma_int_en);
+
             if (~rf_scsi.dma_en | dma_end) begin
                 dma_a0 <= '0;
             end
             else if (dma_req_set) begin
-                if (rf_scsi.start_dma_rx | rf_scsi.start_dma_tx)
-                    $display("huc6272_scsi: rf_scsi.dma_kba=%x, .dma_ka=%x, .dma_byte_cnt=%x, .dma_int_en=%x", 
-                             rf_scsi.dma_kba, rf_scsi.dma_ka, rf_scsi.dma_byte_cnt, rf_scsi.dma_int_en);
                 dma_a0 <= ~dma_a0;
                 if (~dma_a0) begin
                     dma_rxbuf <= rxbuf;
