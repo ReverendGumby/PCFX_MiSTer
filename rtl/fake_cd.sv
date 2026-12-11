@@ -29,6 +29,7 @@ module fake_cd
     input             MSGOUT_SEND,
 
     input             MEDIUM_EMPTY,
+    output reg        ERROR,
     output reg [31:0] SD_LBA,
     output reg        SD_RD,
     input             SD_ACK,
@@ -176,6 +177,7 @@ always @(posedge CLK) begin
     cd_wr_d <= CD_WR;
 
     if (~RESn) begin
+        ERROR <= '0;
         STATUS <= '0;
         CD_WR <= '0;
         SD_LBA <= '0;
@@ -316,6 +318,7 @@ always @(posedge CLK) begin
                         SD_RD <= '1;
                     end
                     default: begin
+                        ERROR <= '1;
                         STATUS <= STATUS_CHECK_CONDITION;
                         sense_key <= SENSE_KEY_ILLEGAL_REQUEST;
                         asc <= ASC_INVALID_COMMAND_OPERATION_CODE;

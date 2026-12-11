@@ -212,6 +212,8 @@ logic           scsi_cd_msgout_pend;
 logic [7:0]     scsi_cd_msgout;
 logic           scsi_cd_msgout_send;
 
+logic           cd_error;
+
 wire [1:0]      kp_latch;
 wire [1:0]      kp_clk;
 wire [1:0]      kp_rw;
@@ -746,6 +748,7 @@ fake_cd fake_cd
      .MSGOUT_SEND(scsi_cd_msgout_send),
 
      .MEDIUM_EMPTY(~CD_EN),
+     .ERROR(cd_error),
      .SD_LBA(CD_SD_LBA),
      .SD_RD(CD_SD_RD),
      .SD_ACK(CD_SD_ACK),
@@ -795,6 +798,8 @@ always @(posedge CLK) if (1 && CE) begin
             ((cpu_a == 32'hFFFFFF90) | (cpu_a == 32'hFFFFFFD0)))
             ERROR <= '1;
         if (~cpu_dan & ~cpu_readyn & cpu_mrqn & cpu_st[0]) // HALT
+            ERROR <= '1;
+        if (cd_error)
             ERROR <= '1;
     end
 end
