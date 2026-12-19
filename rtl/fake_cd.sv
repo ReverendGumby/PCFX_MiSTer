@@ -45,7 +45,9 @@ typedef enum bit [7:0]
     CMDOP_PREVENT_ALLOW_MEDIUM_REMOVAL = 8'h1e,
     CMDOP_READ_10 = 8'h28,
     CMDOP_READ_TOC = 8'h43,
-    CMDOP_READ_HEADER = 8'h44
+    CMDOP_READ_HEADER = 8'h44,
+    CMOOP_AUDIO_TRACK_SEARCH = 8'hd8,
+    CMDOP_PLAY = 8'hd9
 } _cmdop_t;
 
 typedef enum bit [7:0]
@@ -316,6 +318,16 @@ always @(posedge CLK) begin
                         SD_LBA <= {COMMAND[(2*8)+:8], COMMAND[(3*8)+:8],
                                    COMMAND[(4*8)+:8], COMMAND[(5*8)+:8]};
                         SD_RD <= '1;
+                    end
+                    CMOOP_AUDIO_TRACK_SEARCH: begin
+                        // TODO
+                        // KDZ main menu: D8 00 03 00 00 00 00 00 00 80
+                        cmd_done <= '1;
+                    end
+                    CMDOP_PLAY: begin
+                        // TODO
+                        // KDZ main menu: D9 03 04 00 00 00 00 00 00 80
+                        cmd_done <= '1;
                     end
                     default: begin
                         ERROR <= '1;
