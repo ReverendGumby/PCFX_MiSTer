@@ -63,6 +63,7 @@ logic           c30xfer_reset_int;
 
 kradr_t         krra, krwa;
 logic [15:0]    krd;
+logic           krrd_req;
 logic           krwr_pend;
 logic           krrd_act, krwr_act;
 logic           krrd_done;
@@ -80,6 +81,7 @@ always @(posedge CLK) begin
         krra <= '0;
         krwa <= '0;
         krd <= '0;
+        krrd_req <= '0;
         krwr_pend <= '0;
         krwr_act <= '0;
         krrd_done <= '0;
@@ -306,6 +308,7 @@ always @(posedge CLK) begin
                         case (rsel)
                             7'h07: scsi_reset_int <= '1;
                             7'h0b: scsi_reset_dma_end_int <= '1;
+                            7'h0e: krrd_req <= '1;
                             7'h53: c30xfer_reset_int <= '1;
                             default: ;
                         endcase
@@ -313,6 +316,7 @@ always @(posedge CLK) begin
                     2'b11: begin
                         case (rsel)
                             7'h05: scsi_rxbuf_rd <= '1;
+                            7'h0e: krrd_req <= '1;
                             default: ;
                         endcase
                     end
@@ -320,6 +324,7 @@ always @(posedge CLK) begin
                 endcase
             end
             else begin
+                krrd_req <= '0;
                 krrd_done <= '0;
 
                 scsi_reset_int <= '0;
@@ -353,29 +358,7 @@ always @(posedge CLK) begin
     end
 end
 
-always @* begin
-    krrd_act = '0;
-
-    if (RESn) begin
-        if (~CSn & ~RDn) begin
-            case (A[2:1])
-                2'b10: begin
-                    case (rsel)
-                        7'h0e: krrd_act = ~krrd_done;
-                        default: ;
-                    endcase
-                end
-                2'b11: begin
-                    case (rsel)
-                        7'h0e: krrd_act = ~krrd_done;
-                        default: ;
-                    endcase
-                end
-                default: ;
-            endcase
-        end
-    end
-end
+assign krrd_act = krrd_req & ~krrd_done;
 
 always @* begin
     dout = '0;
