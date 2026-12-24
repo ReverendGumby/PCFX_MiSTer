@@ -570,17 +570,17 @@ logic [1:0]     prio_sel;
 logic [1:0]     prio_out;
 
 // Sort layers from lowest to highest priority
-always @(posedge CLK) begin
+always @* begin
     case ({layers[1].pri < layers[0].pri,
            layers[2].pri < layers[1].pri,
            layers[2].pri < layers[0].pri})
-        3'b111: begin prio_idx[0] <= 2'd2; prio_idx[1] <= 2'd1; prio_idx[2] <= 2'd0; end
-        3'b101: begin prio_idx[0] <= 2'd1; prio_idx[1] <= 2'd2; prio_idx[2] <= 2'd0; end
-        3'b011: begin prio_idx[0] <= 2'd2; prio_idx[1] <= 2'd0; prio_idx[2] <= 2'd1; end
-        3'b100: begin prio_idx[0] <= 2'd1; prio_idx[1] <= 2'd0; prio_idx[2] <= 2'd2; end
-        3'b010: begin prio_idx[0] <= 2'd0; prio_idx[1] <= 2'd2; prio_idx[2] <= 2'd1; end
-        3'b000: begin prio_idx[0] <= 2'd0; prio_idx[1] <= 2'd1; prio_idx[2] <= 2'd2; end
-        default:begin prio_idx[0] <= 2'dX; prio_idx[1] <= 2'dX; prio_idx[2] <= 2'dX; end
+        3'b111: begin prio_idx[0] = 2'd2; prio_idx[1] = 2'd1; prio_idx[2] = 2'd0; end
+        3'b101: begin prio_idx[0] = 2'd1; prio_idx[1] = 2'd2; prio_idx[2] = 2'd0; end
+        3'b011: begin prio_idx[0] = 2'd2; prio_idx[1] = 2'd0; prio_idx[2] = 2'd1; end
+        3'b100: begin prio_idx[0] = 2'd1; prio_idx[1] = 2'd0; prio_idx[2] = 2'd2; end
+        3'b010: begin prio_idx[0] = 2'd0; prio_idx[1] = 2'd2; prio_idx[2] = 2'd1; end
+        3'b000: begin prio_idx[0] = 2'd0; prio_idx[1] = 2'd1; prio_idx[2] = 2'd2; end
+        default:begin prio_idx[0] = 2'dX; prio_idx[1] = 2'dX; prio_idx[2] = 2'dX; end
     endcase
 end
 
