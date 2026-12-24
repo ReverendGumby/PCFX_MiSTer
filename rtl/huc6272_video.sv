@@ -182,6 +182,7 @@ logic               mdbnca, mdbncb;
 logic [2:0]         mdcca, mdccb;
 logic [15:0]        mda, mdb;
 logic [15:0]        mdbatd;
+logic [3:0]         batpb;
 
 huc6272_fetch vfea
    (
@@ -265,9 +266,13 @@ wire mdbds = (mdsa & mdbnca) | (mdsb & mdbncb); // BAT data strobe
 always @(posedge CLK) begin
     if (~RESn)
         mdbatd <= '0;
-    else if (mdbds) begin
+    else if (mdbds)
         mdbatd <= mdbnca ? mda : mdb;
-    end
+end
+
+// Align upper palette bits from BATD[15:12] w/ CG fetch
+always @(posedge CLK) if (DCK) begin
+    batpb <= mdbatd[15:12];
 end
 
 //////////////////////////////////////////////////////////////////////
@@ -296,6 +301,7 @@ huc6272_bgm #(i) bgm
     .RENDER(render),
     .RENDER_BG_COL(render_bg_col),
 
+    .BATPB(batpb),
     .MDSA(mdsa),
     .MDLA(mdla),
     .MDCCA(mdcca),

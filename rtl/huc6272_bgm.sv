@@ -21,6 +21,7 @@ module huc6272_bgm
     input         RENDER,
     input [9:0]   RENDER_BG_COL,
 
+    input [3:0]   BATPB,
     input         MDSA,
     input [1:0]   MDLA,
     input [2:0]   MDCCA,
@@ -53,6 +54,9 @@ wire format_clr_16m = ((rf_bgm.bgp[LAYER].format == BGF_INT_DOT_16M) |
                        (rf_bgm.bgp[LAYER].format == BGF_EXT_BLK_16M) |
                        (rf_bgm.bgp[LAYER].format == BGF_EXT_DOT_16M));
 
+wire format_pal_bank = ((rf_bgm.bgp[LAYER].format == BGF_EXT_BLK_4) |
+                        (rf_bgm.bgp[LAYER].format == BGF_EXT_BLK_16));
+
 logic               mds;
 logic [1:0]         mdl;
 logic [2:0]         mdcc;
@@ -65,10 +69,11 @@ assign md = cgbank ? MDB : MDA;
 
 logic               cgfce;
 logic [2:0]         pdwa, pdra;
-logic [18:0]        pdrout;
+logic [22:0]        pdrout;
 logic [2:0]         pdcc;
-logic [18:0]        cgrd_in;
+logic [22:0]        cgrd_in;
 logic [2:0]         cgcol, cgccnt, cgcc;
+logic [3:0]         cgpb;
 logic [31:0]        cgrd;
 logic               cgra;
 logic               render_d, render_dd;
@@ -82,17 +87,18 @@ wire cgrce = DCK;
 assign cgfce = mds & (mdl == LAYER);
 
 // Pixel data buffer
-// Up to 8x 16-bit words arrive every 8x pixel clocks.
-// To align BG layers, all 8 pixels are buffered.
-// For rotated BG0, words arrive every pixel clock.
-// CG column (valid for rotated) is paired with the pixel data.
-// Zero output when MPSW=0, matching Mednafen
 //
-dpram #(.addr_width(3), .data_width(19), .disable_value('0)) pdram
+// Up to 8x 16-bit words arrive every 8x pixel clocks.  To align BG
+// layers, all 8 pixels are buffered.  For rotated BG0, words arrive
+// every pixel clock.  CG column (valid for rotated) and BAT palette
+// bank is paired with the pixel data.  Zero output when MPSW=0,
+// matching Mednafen.
+//
+dpram #(.addr_width(3), .data_width(23), .disable_value('0)) pdram
    (
     .clock(CLK),
     .address_a(pdwa),
-    .data_a({mdcc, md}),
+    .data_a({BATPB, mdcc, md}),
     .enable_a(1'b1),
     .wren_a(cgfce),
     .q_a(),
@@ -145,8 +151,9 @@ always @(posedge CLK) begin
             end
             else begin
                 cgrd <= {16'b0, cgrd_in[15:0]};
-                // CG column is split out here
+                // CG column and BAT palette bank is split out here
                 cgcol <= cgrd_in[18:16];
+                cgpb <= cgrd_in[22:19];
             end
         end
     end
@@ -173,10 +180,27 @@ end
 
 assign cgcc = rotate ? cgcol : cgccnt;
 
-// TODO: Merge in upper palette bits from BATD[15:12] for BGF_EXT_BLK_4/16
+// Select pixel data according to format and column.
+// Merge in upper palette bits from BATD[15:12] for BGF_EXT_BLK_4/16.
 always @* begin
     cgpd = cgpdm ? PD_BLACK : '0;
+    cgpdkey = '0;
     if (render_dd) begin
+        if (format_clr_4) begin
+            case (cgcc[2:0])
+                3'b000: cgpd[0+:2] = cgrd[14+:2];
+                3'b001: cgpd[0+:2] = cgrd[12+:2];
+                3'b010: cgpd[0+:2] = cgrd[10+:2];
+                3'b011: cgpd[0+:2] = cgrd[08+:2];
+                3'b100: cgpd[0+:2] = cgrd[06+:2];
+                3'b101: cgpd[0+:2] = cgrd[04+:2];
+                3'b110: cgpd[0+:2] = cgrd[02+:2];
+                3'b111: cgpd[0+:2] = cgrd[00+:2];
+            endcase
+            cgpdkey = |cgpd[0+:2];
+            if (format_pal_bank)
+                cgpd[2+:4] = cgpb;
+        end
         if (format_clr_16) begin
             case (cgcc[1:0])
                 2'b00: cgpd[0+:4] = cgrd[12+:4];
@@ -184,19 +208,28 @@ always @* begin
                 2'b10: cgpd[0+:4] = cgrd[04+:4];
                 2'b11: cgpd[0+:4] = cgrd[00+:4];
             endcase
+            cgpdkey = |cgpd[0+:4];
+            if (format_pal_bank)
+                cgpd[4+:4] = cgpb;
         end
         if (format_clr_256) begin
             cgpd[0+:8] = ~cgcc[0] ? cgrd[8+:8] : cgrd[0+:8];
+            cgpdkey = |cgpd[0+:8];
+        end
+        if (format_clr_64k) begin
+            cgpd[16+:8] = cgrd[8+:8];
+            cgpd[8+:4] = cgrd[4+:4];
+            cgpd[0+:4] = cgrd[0+:4];
+            cgpdkey = |cgpd[16+:8];
         end
         if (format_clr_16m) begin
             // 16M CG is ordered in KRAM as {Y0,Y1,U,V}.
             cgpd[16+:8] = ~cgcc[0] ? cgrd[24+:8] : cgrd[16+:8];
             cgpd[0+:16] = cgrd[0+:16];
+            cgpdkey = |cgpd[16+:8];
         end
     end
 end
-
-assign cgpdkey = cgpdm ? |cgpd[16+:8] : |cgpd[0+:8];
 
 always @(posedge CLK) begin
     if (~RESn) begin
