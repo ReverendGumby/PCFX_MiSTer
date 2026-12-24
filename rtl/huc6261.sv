@@ -551,7 +551,7 @@ always @* begin
         vpu_vd = 24'(vpu_cpa);
     end
     else begin // YUV
-        vpu_key = '1; // TODO
+        vpu_key = vpu_en; // TODO
         vpu_vd = VPU_VD;
     end
 end
