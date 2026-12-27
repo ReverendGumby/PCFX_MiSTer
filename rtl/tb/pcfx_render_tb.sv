@@ -23,7 +23,7 @@ end
 /* verilator lint_off PINMISSING */
 /* verilator lint_off INITIALDLY */
 `include "mmc_kram_vce.svh"
-`include "video_kdz1.svh"
+`include "video_tst_bsx0.svh"
 
 //////////////////////////////////////////////////////////////////////
 
@@ -333,6 +333,7 @@ initial #0 begin
             end
         end
         begin
+            frame_start = 1;
             @(posedge vsync_negedge) $finish;
         end
     join

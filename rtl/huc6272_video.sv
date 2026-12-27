@@ -98,26 +98,32 @@ localparam [9:0] RENDER_ROW_END = RENDER_ROW_START + 10'd240 - 10'd1;
 localparam [9:0] RENDER_COL_START = 10'd60;
 localparam [9:0] RENDER_COL_END = RENDER_COL_START + 10'd256 - 10'd1;
 
-localparam [9:0] FETCH_CG_COL_START = RENDER_COL_START - 10'd8;
+localparam [9:0] FETCH_CG_COL_START = RENDER_COL_START - 10'd9;
 localparam [9:0] FETCH_CG_COL_END = FETCH_CG_COL_START + 10'd256 - 10'd1;
+localparam [9:0] PREFETCH_CG_COL_START = FETCH_CG_COL_START - 10'd8;
 
 localparam [9:0] FETCH_BAT_COL_START = FETCH_CG_COL_START - 10'd2;
 localparam [9:0] FETCH_BAT_COL_END = FETCH_BAT_COL_START + 10'd256 - 10'd1;
+localparam [9:0] PREFETCH_BAT_COL_START = FETCH_BAT_COL_START - 10'd8;
 
 localparam [9:0] FETCH_RSAG_BG0_COL_START = FETCH_BAT_COL_START - 10'd2;
 
 wire fetch_bat_col = (col >= FETCH_BAT_COL_START) & (col <= FETCH_BAT_COL_END);
 wire fetch_bat = render_row & fetch_bat_col;
+wire prefetch_bat_col = (col >= PREFETCH_BAT_COL_START) & (col < FETCH_BAT_COL_START);
+wire prefetch_bat = render_row & prefetch_bat_col;
 
 wire [9:0] fetch_rsag_bg0_col = col - FETCH_RSAG_BG0_COL_START;
 wire [9:0] fetch_bat_bg_col = col - FETCH_BAT_COL_START;
 
 wire fetch_cg_col = (col >= FETCH_CG_COL_START) & (col <= FETCH_CG_COL_END);
 wire fetch_cg = render_row & fetch_cg_col;
+wire prefetch_cg_col = (col >= PREFETCH_CG_COL_START) & (col < FETCH_CG_COL_START);
+wire prefetch_cg = render_row & prefetch_cg_col;
 
 wire [9:0] fetch_cg_bg_col = col - FETCH_CG_COL_START;
 
-assign fetch = fetch_bat | fetch_cg;
+assign fetch = (prefetch_bat | fetch_bat) | (prefetch_cg | fetch_cg);
 
 assign render_row = (row >= RENDER_ROW_START) & (row <= RENDER_ROW_END);
 assign render_col = (col >= RENDER_COL_START) & (col <= RENDER_COL_END);
@@ -194,7 +200,9 @@ huc6272_fetch vfea
 
     .DCK(DCK),
     .FETCH(fetch),
+    .PREFETCH_BAT(prefetch_bat),
     .FETCH_BAT(fetch_bat),
+    .PREFETCH_CG(prefetch_cg),
     .FETCH_CG(fetch_cg),
     .FETCH_BG_ROW(render_bg_row),
     .FETCH_BAT_BG_COL(fetch_bat_bg_col),
@@ -232,7 +240,9 @@ huc6272_fetch vfeb
 
     .DCK(DCK),
     .FETCH(fetch),
+    .PREFETCH_BAT(prefetch_bat),
     .FETCH_BAT(fetch_bat),
+    .PREFETCH_CG(prefetch_cg),
     .FETCH_CG(fetch_cg),
     .FETCH_BG_ROW(render_bg_row),
     .FETCH_BAT_BG_COL(fetch_bat_bg_col),

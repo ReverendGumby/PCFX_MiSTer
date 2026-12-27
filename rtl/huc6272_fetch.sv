@@ -16,7 +16,9 @@ module huc6272_fetch
     // Render control interface
     input         DCK, // pixel clock enable
     input         FETCH,
+    input         PREFETCH_BAT,
     input         FETCH_BAT,
+    input         PREFETCH_CG,
     input         FETCH_CG,
     input [9:0]   FETCH_BG_ROW,
     input [9:0]   FETCH_BAT_BG_COL,
@@ -100,7 +102,15 @@ always @* begin
         sag_row[9:0] = FETCH_BG_ROW;
         sag_col[9:0] = mpe_d.bat ? FETCH_BAT_BG_COL : FETCH_CG_BG_COL;
         sag_row = $unsigned($signed(sag_row) + sag_bsy);
-        sag_col = $unsigned($signed(sag_col) + sag_bsx);
+        case (mpe_bgp.format)
+            BGF_EXT_BLK_16,
+            BGF_EXT_BLK_256,
+            BGF_EXT_BLK_64K:
+                sag_col = $unsigned($signed(sag_col & ~11'd7)
+                                    + (sag_bsx & ~11'd7) + 11'd8);
+            default:
+                sag_col = $unsigned($signed(sag_col) + sag_bsx);
+        endcase
     end
 end
 
@@ -206,13 +216,15 @@ end
 //////////////////////////////////////////////////////////////////////
 // Bank A/B memory client interface
 
-logic               fetch;
+logic               fetch_bat, fetch_cg, fetch;
 logic               mtrg, mreq;
 logic               mds;
 logic [1:0]         mdl;
 logic               mdbnc;
 
-assign fetch = mpe_bnc ? FETCH_BAT : FETCH_CG;
+assign fetch_bat = FETCH_BAT | (~mpe_d.rotate & PREFETCH_BAT);
+assign fetch_cg = FETCH_CG | (~mpe_d.rotate & PREFETCH_CG);
+assign fetch = mpe_bnc ? fetch_bat : fetch_cg;
 assign mtrg = DCK & mpe_ren & fetch;
 // This strobe aligns with the DCK after the fetch started.
 // Note we ignore M_ACK, in case it's late.

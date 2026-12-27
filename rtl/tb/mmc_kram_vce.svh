@@ -12,6 +12,7 @@ logic           hsync_posedge, hsync_negedge;
 logic           vsync_posedge, vsync_negedge;
 logic           hs_negedge_dckkr, vs_negedge_dckkr;
 logic           sdram_hblank;
+bit             frame_start = 0;
 `ifdef HUC6272_DMC_ENABLE
 logic [15:0]    ra_di, ra_do;
 wire [15:0]     krama_io;

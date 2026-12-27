@@ -73,13 +73,13 @@ task load_kreg();
     reg_write(7'h2d, 16'h0099); // Size
     reg_write(7'h24, 16'h0004); // BAT
     reg_write(7'h25, 16'h0094); // CG
-    reg_write(7'h32, 16'h0000); // XScr
+    reg_write(7'h32, 16'h03ff); // XScr
     reg_write(7'h33, 16'h0000); // YScr
     // KBG2
     reg_write(7'h2e, 16'h0099); // Size
     reg_write(7'h28, 16'h0008); // BAT
     reg_write(7'h29, 16'h0094); // CG
-    reg_write(7'h34, 16'h0000); // XScr
+    reg_write(7'h34, 16'h03ff); // XScr
     reg_write(7'h35, 16'h0000); // YScr
     // KBG3
     reg_write(7'h2f, 16'h0099); // Size

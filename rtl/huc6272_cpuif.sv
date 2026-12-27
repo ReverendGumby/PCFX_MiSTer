@@ -20,6 +20,10 @@ module huc6272_cpuif
     output        BUSYn,
     output        IRQn,
 
+    // Video interface
+    input         DCK, // pixel clock enable
+    input         HSYNC_NEGEDGE,
+
     // Register files
     output        rf_scsi_t rf_scsi,
     output        rf_bgm_t rf_bgm,
@@ -54,6 +58,7 @@ logic [6:0]     rsel;
 logic [31:0]    dout;
 logic           rbusy;
 logic [7:0]     isr, imr;
+rf_bgm_t        rf_bgm_h;
 
 logic           scsi_reset_int, scsi_reset_dma_end_int;
 logic           scsi_start_dma_tx, scsi_start_dma_rx;
@@ -76,6 +81,7 @@ always @(posedge CLK) begin
         rsel <= '0;
         rf_scsi <= '0;
         rf_bgm <= '0;
+        rf_bgm_h <= '0;
         rf_c71xfer <= '0;
         rf_c30xfer <= '0;
         krra <= '0;
@@ -148,11 +154,11 @@ always @(posedge CLK) begin
                                 rf_bgm.bgp[3].format <= bg_format_t'(DI[12+:4]);
                             end
                             7'h12: begin
-                                rf_bgm.bgp[0].prio <= DI[0+:3];
-                                rf_bgm.bgp[1].prio <= DI[3+:3];
-                                rf_bgm.bgp[2].prio <= DI[6+:3];
-                                rf_bgm.bgp[3].prio <= DI[9+:3];
-                                rf_bgm.rsw <= DI[12];
+                                rf_bgm_h.bgp[0].prio <= DI[0+:3];
+                                rf_bgm_h.bgp[1].prio <= DI[3+:3];
+                                rf_bgm_h.bgp[2].prio <= DI[6+:3];
+                                rf_bgm_h.bgp[3].prio <= DI[9+:3];
+                                rf_bgm_h.rsw <= DI[12];
                             end
                             7'h13: begin
                                 rf_bgm.mpwa <= DI[3:0];
@@ -163,16 +169,16 @@ always @(posedge CLK) begin
                             end
                             7'h15: rf_bgm.mpsw <= DI[0];
                             7'h16: rf_bgm.sub_wrap <= DI[3:0];
-                            7'h20: rf_bgm.bgp[0].bat <= DI[7:0];
-                            7'h21: rf_bgm.bgp[0].cg <= DI[7:0];
-                            7'h22: rf_bgm.sub_bat0 <= DI[7:0];
-                            7'h23: rf_bgm.sub_cg0 <= DI[7:0];
-                            7'h24: rf_bgm.bgp[1].bat <= DI[7:0];
-                            7'h25: rf_bgm.bgp[1].cg <= DI[7:0];
-                            7'h28: rf_bgm.bgp[2].bat <= DI[7:0];
-                            7'h29: rf_bgm.bgp[2].cg <= DI[7:0];
-                            7'h2a: rf_bgm.bgp[3].bat <= DI[7:0];
-                            7'h2b: rf_bgm.bgp[3].cg <= DI[7:0];
+                            7'h20: rf_bgm_h.bgp[0].bat <= DI[7:0];
+                            7'h21: rf_bgm_h.bgp[0].cg <= DI[7:0];
+                            7'h22: rf_bgm_h.sub_bat0 <= DI[7:0];
+                            7'h23: rf_bgm_h.sub_cg0 <= DI[7:0];
+                            7'h24: rf_bgm_h.bgp[1].bat <= DI[7:0];
+                            7'h25: rf_bgm_h.bgp[1].cg <= DI[7:0];
+                            7'h28: rf_bgm_h.bgp[2].bat <= DI[7:0];
+                            7'h29: rf_bgm_h.bgp[2].cg <= DI[7:0];
+                            7'h2a: rf_bgm_h.bgp[3].bat <= DI[7:0];
+                            7'h2b: rf_bgm_h.bgp[3].cg <= DI[7:0];
                             7'h2c: begin
                                 rf_bgm.bgp[0].size_m <= DI[0+:4];
                                 rf_bgm.bgp[0].size_n <= DI[4+:4];
@@ -191,20 +197,20 @@ always @(posedge CLK) begin
                                 rf_bgm.bgp[3].size_m <= DI[0+:4];
                                 rf_bgm.bgp[3].size_n <= DI[4+:4];
                             end
-                            7'h30: rf_bgm.bgp[0].bsx <= DI[10:0];
-                            7'h31: rf_bgm.bgp[0].bsy <= DI[10:0];
-                            7'h32: rf_bgm.bgp[1].bsx <= {DI[9], DI[9:0]};
-                            7'h33: rf_bgm.bgp[1].bsy <= {DI[9], DI[9:0]};
-                            7'h34: rf_bgm.bgp[2].bsx <= {DI[9], DI[9:0]};
-                            7'h35: rf_bgm.bgp[2].bsy <= {DI[9], DI[9:0]};
-                            7'h36: rf_bgm.bgp[3].bsx <= {DI[9], DI[9:0]};
-                            7'h37: rf_bgm.bgp[3].bsy <= {DI[9], DI[9:0]};
-                            7'h38: rf_bgm.bg0at.a <= DI[15:0];
-                            7'h39: rf_bgm.bg0at.b <= DI[15:0];
-                            7'h3a: rf_bgm.bg0at.c <= DI[15:0];
-                            7'h3b: rf_bgm.bg0at.d <= DI[15:0];
-                            7'h3c: rf_bgm.bg0at.x0 <= DI[15:0];
-                            7'h3d: rf_bgm.bg0at.y0 <= DI[15:0];
+                            7'h30: rf_bgm_h.bgp[0].bsx <= DI[10:0];
+                            7'h31: rf_bgm_h.bgp[0].bsy <= DI[10:0];
+                            7'h32: rf_bgm_h.bgp[1].bsx <= {DI[9], DI[9:0]};
+                            7'h33: rf_bgm_h.bgp[1].bsy <= {DI[9], DI[9:0]};
+                            7'h34: rf_bgm_h.bgp[2].bsx <= {DI[9], DI[9:0]};
+                            7'h35: rf_bgm_h.bgp[2].bsy <= {DI[9], DI[9:0]};
+                            7'h36: rf_bgm_h.bgp[3].bsx <= {DI[9], DI[9:0]};
+                            7'h37: rf_bgm_h.bgp[3].bsy <= {DI[9], DI[9:0]};
+                            7'h38: rf_bgm_h.bg0at.a <= DI[15:0];
+                            7'h39: rf_bgm_h.bg0at.b <= DI[15:0];
+                            7'h3a: rf_bgm_h.bg0at.c <= DI[15:0];
+                            7'h3b: rf_bgm_h.bg0at.d <= DI[15:0];
+                            7'h3c: rf_bgm_h.bg0at.x0 <= DI[15:0];
+                            7'h3d: rf_bgm_h.bg0at.y0 <= DI[15:0];
                             7'h40: begin
                                 rf_c71xfer.ren <= DI[0];
                                 rf_c71xfer.rint <= DI[1];
@@ -354,6 +360,20 @@ always @(posedge CLK) begin
         if (krwr_act & M_ACK) begin
             krwr_act <= '0;
             krwa.addr += 16'(krwa.ainc);
+        end
+
+        if (DCK & HSYNC_NEGEDGE) begin
+            for (int i = 0; i < 4; i++) begin
+                rf_bgm.bgp[i].prio <= rf_bgm_h.bgp[i].prio;
+                rf_bgm.bgp[i].bat <= rf_bgm_h.bgp[i].bat;
+                rf_bgm.bgp[i].cg <= rf_bgm_h.bgp[i].cg;
+                rf_bgm.bgp[i].bsx <= rf_bgm_h.bgp[i].bsx;
+                rf_bgm.bgp[i].bsy <= rf_bgm_h.bgp[i].bsy;
+            end
+            rf_bgm.rsw <= rf_bgm_h.rsw;
+            rf_bgm.sub_bat0 <= rf_bgm_h.sub_bat0;
+            rf_bgm.sub_cg0 <= rf_bgm_h.sub_cg0;
+            rf_bgm.bg0at <= rf_bgm_h.bg0at;
         end
     end
 end

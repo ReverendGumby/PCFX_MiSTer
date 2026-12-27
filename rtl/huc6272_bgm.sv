@@ -57,6 +57,8 @@ wire format_clr_16m = ((rf_bgm.bgp[LAYER].format == BGF_INT_DOT_16M) |
 wire format_pal_bank = ((rf_bgm.bgp[LAYER].format == BGF_EXT_BLK_4) |
                         (rf_bgm.bgp[LAYER].format == BGF_EXT_BLK_16));
 
+wire [2:0] col0 = rf_bgm.bgp[LAYER].bsx[2:0];
+
 logic               mds;
 logic [1:0]         mdl;
 logic [2:0]         mdcc;
@@ -67,6 +69,7 @@ assign mdl = cgbank ? MDLB : MDLA;
 assign mdcc = cgbank ? MDCCB : MDCCA;
 assign md = cgbank ? MDB : MDA;
 
+logic               init;
 logic               cgfce;
 logic [2:0]         pdwa, pdra;
 logic [22:0]        pdrout;
@@ -85,6 +88,12 @@ logic               cgpdeo;
 wire cgrce = DCK;
 
 assign cgfce = mds & (mdl == LAYER);
+
+always @(posedge CLK) begin
+    // A brief delay to let register file update
+    if (DCK)
+        init <= HSYNC_NEGEDGE;
+end
 
 // Pixel data buffer
 //
@@ -112,11 +121,23 @@ dpram #(.addr_width(3), .data_width(23), .disable_value('0)) pdram
     .cs_b(rf_bgm.mpsw)
     );
 
+//assign pdcc = cgccnt;
+
+logic [2:0] pdra0;
+always @* begin
+    pdra0 = 3'd0;
+    case (rf_bgm.bgp[LAYER].format)
+        BGF_EXT_BLK_4:      pdra0[1:0] = col0[2:1];
+        BGF_EXT_BLK_16:     pdra0[0] = col0[2];
+        default: ;
+    endcase
+end
+
 always @(posedge CLK) begin
-    if (~RESn | HSYNC_NEGEDGE) begin
+    if (~RESn | init) begin
         pdwa <= '0;
-        pdra <= '0;
-        pdcc <= '0;
+        pdra <= pdra0;
+        pdcc <= col0;
     end
     else begin
         if (cgfce) begin
@@ -135,7 +156,7 @@ always @(posedge CLK) begin
 end
 
 always @(posedge CLK) begin
-    if (~RESn | HSYNC_NEGEDGE) begin
+    if (~RESn | init) begin
         render_d <= '0;
         cgrd_in <= '0;
         cgrd <= '0;
@@ -143,7 +164,7 @@ always @(posedge CLK) begin
     else if (cgrce) begin
         render_d <= RENDER;
         cgrd_in <= pdrout;
-        if (render_d) begin
+        if (1 | render_d) begin
             if (format_clr_16m) begin
                 // Each 16M YUV pixel spans two 16-bit words
                 if (cgra)
@@ -167,9 +188,9 @@ localparam [23:0] PD_BLACK = {8'd0, 8'd128, 8'd128};
 assign cgpdm = format_clr_64k | format_clr_16m; // 0=palette, 1=YUV
 
 always @(posedge CLK) begin
-    if (~RESn | HSYNC_NEGEDGE) begin
+    if (~RESn | init) begin
         render_dd <= '0;
-        cgccnt <= '0;
+        cgccnt <= col0;
     end
     else if (cgrce) begin
         render_dd <= render_d;

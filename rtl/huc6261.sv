@@ -64,7 +64,7 @@ localparam [11:0] ACT_CLOCKS = 12'd2048;
 localparam [11:0] LINE_CLOCKS = 12'd2730;
 localparam [11:0] HS_CLOCKS = 12'd192;
 localparam [11:0] HS_OFF = 12'd47;
-localparam [11:0] SDRAM_HBL_OFF = 12'd100; // passes the eyeball test
+localparam [11:0] SDRAM_HBL_OFF = 12'd132; // passes the eyeball test
 
 localparam [8:0] TOTAL_LINES = 9'd263;
 localparam [8:0] VS_LINES = 9'd3;
