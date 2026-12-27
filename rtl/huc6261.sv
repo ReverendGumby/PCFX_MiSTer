@@ -262,8 +262,26 @@ always @* begin
         end
         1'b1: begin
             case (ar)
-                5'd03:
+                5'h00:
+                    dout[14:0] = cr_next;
+                5'h01:
+                    dout[8:0] = cpa;
+                5'h03:
                     dout[15:0] = cpdout;
+                5'h04: begin
+                    dout[15:8] = vdc_sp_cpao;
+                    dout[7:0] = vdc_bg_cpao;
+                end
+                5'h05: begin
+                    dout[15:8] = mmc_bg1_cpao;
+                    dout[7:0] = mmc_bg0_cpao;
+                end
+                5'h06: begin
+                    dout[15:8] = mmc_bg3_cpao;
+                    dout[7:0] = mmc_bg2_cpao;
+                end
+                5'h07:
+                    dout[7:0] = vpu_cpao;
                 5'h08: begin
                     dout[0+:3] = pri_vdc_bg;
                     dout[4+:3] = pri_vdc_sp;
